@@ -1,4 +1,4 @@
-# MLOps Project — Inside Airbnb
+# MLOps Project
 
 Индивидуальный ML-проект: чтение данных из S3, обучение и сериализация `sklearn.pipeline.Pipeline`, а также развёртывание обучения и REST API в Docker Compose.
 
