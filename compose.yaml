@@ -10,5 +10,19 @@ services:
     volumes:
       - model_volume:/app/models
 
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+    ports:
+      - "8000:8000"
+    environment:
+      - MODEL_PATH=/app/models/model.pkl
+    volumes:
+      - model_volume:/app/models
+    depends_on:
+      train:
+        condition: service_completed_successfully
+
 volumes:
   model_volume:
