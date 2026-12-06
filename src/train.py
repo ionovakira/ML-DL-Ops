@@ -10,7 +10,6 @@ from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.impute import SimpleImputer
 from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error
-from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
@@ -56,41 +55,50 @@ def build_pipeline() -> Pipeline:
         steps=[
             ("imputer", SimpleImputer(strategy="median")),
             ("scaler", StandardScaler()),])
-  
     categorical_transformer = Pipeline(
         steps=[
             ("imputer", SimpleImputer(strategy="constant", fill_value="missing")),
             ("encoder", OneHotEncoder(handle_unknown="ignore", sparse_output=False)),])
-  
     preprocessor = ColumnTransformer(
         transformers=[
             ("num", numeric_transformer, NUMERIC_FEATURES),
             ("cat", categorical_transformer, CATEGORICAL_FEATURES),], remainder="drop",)
-  
     return Pipeline(
         steps=[
             ("preprocessor", preprocessor),
             ("model", RandomForestRegressor(n_estimators=100, random_state=42, n_jobs=-1)),])
 
 
+def evaluate(model: Pipeline, X: pd.DataFrame, y: pd.Series, split_name: str) -> None:
+    y_pred = model.predict(X)
+    mae = mean_absolute_error(y, y_pred)
+    rmse = root_mean_squared_error(y, y_pred)
+    r2 = r2_score(y, y_pred)
+    print(f"Метрики на {split_name} -> MAE: {mae:.2f}, RMSE: {rmse:.2f}, R2: {r2:.4f}")
+
+
 def main() -> None:
     load_dotenv()
 
     df = load_data_from_s3()
-    X = df[NUMERIC_FEATURES + CATEGORICAL_FEATURES].copy()
-    y = df[TARGET].copy()
+    feature_cols = NUMERIC_FEATURES + CATEGORICAL_FEATURES
 
-    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+    months = pd.to_datetime(df["snapshot_date"]).dt.month
+    X_train, y_train = df.loc[months == 3, feature_cols].copy(), df.loc[months == 3, TARGET].copy()
+    X_val, y_val = df.loc[months == 6, feature_cols].copy(), df.loc[months == 6, TARGET].copy()
+    X_test, y_test = df.loc[months == 9, feature_cols].copy(), df.loc[months == 9, TARGET].copy()
+
+    print(
+        f"Разбиение по времени -> train (март): {len(X_train)}, "
+        f"val (июнь): {len(X_val)}, test (сентябрь): {len(X_test)}")
 
     pipeline = build_pipeline()
     print("Обучение sklearn Pipeline...")
     pipeline.fit(X_train, y_train)
 
-    y_pred = pipeline.predict(X_test)
-    mae = mean_absolute_error(y_test, y_pred)
-    rmse = root_mean_squared_error(y_test, y_pred)
-    r2 = r2_score(y_test, y_pred)
-    print(f"Метрики на test -> MAE: {mae:.2f}, RMSE: {rmse:.2f}, R2: {r2:.4f}")
+    if len(X_val) > 0:
+        evaluate(pipeline, X_val, y_val, "validation (июнь)")
+    evaluate(pipeline, X_test, y_test, "test (сентябрь)")
 
     model_path = Path(os.getenv("MODEL_PATH", "/app/models/model.pkl"))
     model_path.parent.mkdir(parents=True, exist_ok=True)
