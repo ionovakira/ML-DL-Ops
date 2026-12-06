@@ -1,0 +1,18 @@
+# Секреты и окружение
+.env
+secretkeys.py
+venv/
+.venv/
+env/
+
+# Данные и модели
+data/
+artifacts/
+*.pkl
+*.csv
+
+# Кэш Python и Jupyter
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
