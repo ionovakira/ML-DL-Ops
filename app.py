@@ -105,7 +105,7 @@ stats_df = pd.DataFrame(
     {
         f"Базовая ({baseline_name})": compute_stats(base_preds),
         f"Новая ({new_name})": compute_stats(new_preds),})
-st.dataframe(stats_df, use_container_width=True)
+st.table(stats_df)
 
 # --- Блок 2: Визуализации ---
 st.subheader("Визуальное сравнение распределений предсказаний")
