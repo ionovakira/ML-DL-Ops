@@ -16,3 +16,7 @@ __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
 .pytest_cache/
+
+# MLflow
+mlflow.db
+mlruns/

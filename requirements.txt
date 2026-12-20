@@ -6,3 +6,10 @@ fastapi
 uvicorn
 pydantic
 python-dotenv
+mlflow
+pytest
+httpx
+streamlit
+plotly
+scipy
+matplotlib
